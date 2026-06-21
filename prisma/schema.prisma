@@ -1,0 +1,78 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// 1. USUARIOS
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  username  String   @unique
+  fullName  String
+  bio       String?  
+  avatarUrl String?
+  createdAt DateTime @default(now())
+  
+  posts     Post[]
+  comments  Comment[]
+  reactions Reaction[]
+}
+
+// 2. PUBLICACIONES (FORO)
+model Post {
+  id          String   @id @default(uuid())
+  title       String
+  content     String   @db.Text
+  codeSnippet String?  @db.Text
+  postType    PostType
+  language    String?
+  createdAt   DateTime @default(now())
+  
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comments  Comment[]
+  reactions Reaction[]
+  tags      Tag[]      @relation("PostTags")
+}
+
+enum PostType {
+  ERROR
+  SOLUTION
+  OPEN_SOURCE
+}
+
+// 3. COMENTARIOS
+model Comment {
+  id        String   @id @default(uuid())
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+  
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// 4. REACCIONES
+model Reaction {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+}
+
+// 5. ETIQUETAS
+model Tag {
+  id    String @id @default(uuid())
+  name  String @unique
+  posts Post[] @relation("PostTags")
+}
